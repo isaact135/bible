@@ -58,7 +58,7 @@ struct HeroArt: View {
     }
 }
 
-private struct Wave: Shape {
+private nonisolated struct Wave: Shape {
     func path(in rect: CGRect) -> Path {
         func point(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
             CGPoint(x: rect.minX + x / 390 * rect.width, y: rect.minY + y / 44 * rect.height)

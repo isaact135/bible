@@ -14,49 +14,54 @@ permissions:
 
 jobs:
   kit:
-    runs-on: xcode-27
+    runs-on: ubuntu-latest
+    container: swift:6.3
     timeout-minutes: 20
     steps:
+      - run: apt-get update -q && apt-get install -yq libsqlite3-dev
       - uses: actions/checkout@v7
-      - name: Test BibleKit
-        run: swift test --package-path Packages/BibleKit
+      - run: swift test --package-path Packages/BibleKit
 
+  # One job for both devices: Mac runners with this image are scarce, and the app builds once.
   app:
     runs-on: xcode-27
     timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        device: [iPhone 17, iPhone Duo]
     steps:
       - uses: actions/checkout@v7
       - name: Select Xcode 27.1
         run: |
-          ls -d /Applications/Xcode*
           sudo xcode-select -s "$(ls -d /Applications/Xcode_27.1*.app | sort | tail -1)"
           xcodebuild -version
-      - name: Create the simulator
+      - name: Create the simulators
         run: |
-          # Some runtimes only support particular devices, so take the first that accepts this one.
-          for runtime in $(xcrun simctl list runtimes -j | jq -r '.runtimes[] | select(.platform == "iOS" and .isAvailable and .version != "27.0") | .identifier'); do
-            if id=$(xcrun simctl create CI "${{ matrix.device }}" "$runtime"); then break; fi
-          done
-          echo "Using $runtime"
-          echo "SIMULATOR=$id" >> "$GITHUB_ENV"
-          xcrun simctl boot "$id"
+          create() {
+            # Some runtimes only support particular devices, so take the first that accepts this one.
+            for runtime in $(xcrun simctl list runtimes -j | jq -r '.runtimes[] | select(.platform == "iOS" and .isAvailable and .version != "27.0") | .identifier'); do
+              if id=$(xcrun simctl create "$1" "$1" "$runtime"); then
+                echo "$1 on $runtime"
+                echo "$2=$id" >> "$GITHUB_ENV"
+                xcrun simctl boot "$id"
+                return
+              fi
+            done
+            return 1
+          }
+          create "iPhone 17" IPHONE
+          create "iPhone Duo" DUO
       - name: Build the app
         run: >
           xcodebuild build-for-testing -project Bible.xcodeproj -scheme Bible
-          -destination "id=$SIMULATOR" -derivedDataPath build CODE_SIGNING_ALLOWED=NO -quiet
-      - name: Walk the screens
+          -destination "id=$IPHONE" -derivedDataPath build CODE_SIGNING_ALLOWED=NO -quiet
+      - name: Walk the screens on both devices
         run: >
           xcodebuild test-without-building -project Bible.xcodeproj -scheme Bible
-          -destination "id=$SIMULATOR" -derivedDataPath build -resultBundlePath results.xcresult
+          -destination "id=$IPHONE" -destination "id=$DUO"
+          -derivedDataPath build -resultBundlePath results.xcresult
       - name: Export screenshots
         if: always() && hashFiles('results.xcresult/Info.plist') != ''
         run: xcrun xcresulttool export attachments --path results.xcresult --output-path screenshots
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: screenshots ${{ matrix.device }}
+          name: screenshots
           path: screenshots
