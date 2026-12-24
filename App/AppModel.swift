@@ -77,14 +77,14 @@ final class AppModel {
         change { $0.toggleSaved(verse) }
     }
 
+    /// Saves these verses, or removes them when all are already saved.
+    func toggleSaved(_ verses: [VerseReference]) {
+        change { $0.toggleSaved(verses) }
+    }
+
     // MARK: Text
 
     func verse(_ reference: VerseReference) -> Verse? {
         try? translation.verse(reference)
-    }
-
-    /// “Be still, …” Psalm 46:10 (KJV)
-    func shareText(for verse: Verse) -> String {
-        "“\(verse.text.plain)”\n\(translation.title(of: verse.reference)) (\(translation.id))"
     }
 }

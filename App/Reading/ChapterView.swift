@@ -6,7 +6,7 @@ struct ChapterView: View {
     @Environment(AppModel.self) private var model
     private let opening: Passage
     @State private var reference: ChapterReference
-    @State private var selection: VerseReference?
+    @State private var selection: Set<VerseReference> = []
     @State private var showsTranslations = false
 
     init(passage: Passage) {
@@ -43,7 +43,7 @@ struct ChapterView: View {
     }
 
     private func turn(to chapter: ChapterReference) {
-        selection = nil
+        selection = []
         reference = chapter
     }
 }
@@ -52,7 +52,7 @@ private struct ChapterPages: View {
     @Environment(AppModel.self) private var model
     let chapter: Chapter
     let openingVerse: VerseReference?
-    @Binding var selection: VerseReference?
+    @Binding var selection: Set<VerseReference>
     let turn: (ChapterReference) -> Void
 
     @ScaledMetric private var textSize = 20.0
@@ -82,8 +82,9 @@ private struct ChapterPages: View {
             }
         }
         .safeAreaInset(edge: .bottom) {
-            if let verse = chapter.verses.first(where: { $0.reference == selection }) {
-                VerseActions(verse: verse)
+            let selected = chapter.verses.filter { selection.contains($0.reference) }
+            if !selected.isEmpty {
+                VerseActions(verses: selected) { selection = [] }
             }
         }
         .animation(.snappy, value: selection)
@@ -139,13 +140,13 @@ private struct ChapterPages: View {
 private struct VerseRow: View {
     @Environment(AppModel.self) private var model
     let verse: Verse
-    @Binding var selection: VerseReference?
+    @Binding var selection: Set<VerseReference>
 
     var body: some View {
         let isToday = verse.reference == model.dailyVerse
-        let isSelected = verse.reference == selection
+        let isSelected = selection.contains(verse.reference)
         Button {
-            selection = isSelected ? nil : verse.reference
+            selection.formSymmetricDifference([verse.reference])
         } label: {
             VStack(alignment: .leading, spacing: 4) {
                 if isToday {
@@ -170,7 +171,7 @@ private struct VerseRow: View {
         .padding(.horizontal, -10)
         .accessibilityIdentifier("verse-\(verse.reference.verse)")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
-        .accessibilityHint("Shows Save and Share")
+        .accessibilityHint(isSelected ? "Deselects this verse" : "Selects this verse to save or share")
         .accessibilityAction(named: model.isSaved(verse.reference) ? "Remove from Saved" : "Save Verse") {
             model.toggleSaved(verse.reference)
         }
@@ -193,17 +194,23 @@ private struct HeadingText: View {
     }
 }
 
+/// What can be done with the selected verses, named as "Psalm 46:1–3, 10".
 private struct VerseActions: View {
     @Environment(AppModel.self) private var model
-    let verse: Verse
+    let verses: [Verse]
+    let clear: () -> Void
 
     var body: some View {
         HStack(spacing: 0) {
-            Text(model.translation.title(of: verse.reference))
+            Text(model.translation.title(of: verses.map(\.reference)))
                 .font(.subheadline.weight(.semibold))
-            Spacer()
-            SaveButton(verse: verse.reference).frame(minWidth: 48, minHeight: 48)
-            ShareButton(verse: verse).frame(minWidth: 48, minHeight: 48)
+                .lineLimit(2)
+                .minimumScaleFactor(0.8)
+                .accessibilityIdentifier("selected-verses")
+            Spacer(minLength: 8)
+            SaveButton(verses: verses.map(\.reference)).frame(minWidth: 48, minHeight: 48)
+            ShareButton(verses: verses).frame(minWidth: 48, minHeight: 48)
+            Button("Clear Selection", systemImage: "xmark", action: clear).frame(minWidth: 48, minHeight: 48)
         }
         .labelStyle(.iconOnly)
         .foregroundStyle(Palette.ink)

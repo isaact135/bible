@@ -39,6 +39,22 @@ private let kjv = try! Translation(url: resources.appending(path: "KJV.sqlite"))
         #expect(kjv.title(of: chapters) == "Matthew 27–28, Mark 1")
     }
 
+    @Test func titlesJoinNeighboringVerses() {
+        let psalm = ChapterReference(book: "PSA", chapter: 46)
+        #expect(kjv.title(of: [10].map(psalm.verse)) == "Psalm 46:10")
+        #expect(kjv.title(of: [1, 2, 3, 10].map(psalm.verse)) == "Psalm 46:1–3, 10")
+        #expect(kjv.title(of: [1, 3, 5, 6].map(psalm.verse)) == "Psalm 46:1, 3, 5–6")
+        #expect(kjv.title(of: [VerseReference]()) == "")
+    }
+
+    @Test func quotationMarksVersesLeftOut() throws {
+        let john = try kjv.chapter(ChapterReference(book: "JHN", chapter: 11)).verses
+        #expect(kjv.quotation(of: [john[34]]) == "“Jesus wept.”\nJohn 11:35 (KJV)")
+        #expect(kjv.quotation(of: [john[34], john[35]])
+            == "“Jesus wept. Then said the Jews, Behold how he loved him!”\nJohn 11:35–36 (KJV)")
+        #expect(kjv.quotation(of: [john[34], john[36]]).hasPrefix("“Jesus wept. … And some of them said,"))
+    }
+
     @Test func chapterOrderCrossesBooks() {
         let malachi = ChapterReference(book: "MAL", chapter: 4), matthew = ChapterReference(book: "MAT", chapter: 1)
         #expect(kjv.chapter(after: malachi) == matthew)
@@ -152,6 +168,16 @@ private let kjv = try! Translation(url: resources.appending(path: "KJV.sqlite"))
         #expect(file.load().savedVerses.map(\.description) == ["PSA 46:10", "PSA 23:1"])
         library.toggleSaved(VerseReference(book: "PSA", chapter: 46, verse: 10))
         #expect(library.savedVerses.count == 1)
+    }
+
+    @Test func savesSeveralVersesTogether() {
+        let verses = (1...3).map(ChapterReference(book: "PSA", chapter: 23).verse)
+        var library = Library()
+        library.toggleSaved(verses[1])
+        library.toggleSaved(verses)
+        #expect(library.savedVerses == [verses[0], verses[2], verses[1]])
+        library.toggleSaved(verses)
+        #expect(library.savedVerses.isEmpty)
     }
 
     @Test func setsAsideAnUnreadableFile() throws {

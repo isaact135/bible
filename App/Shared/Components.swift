@@ -18,12 +18,15 @@ struct Passage: Hashable {
 
 struct SaveButton: View {
     @Environment(AppModel.self) private var model
-    let verse: VerseReference
+    let verses: [VerseReference]
 
     var body: some View {
-        let isSaved = model.isSaved(verse)
-        Button(isSaved ? "Remove from Saved" : "Save Verse", systemImage: isSaved ? "bookmark.fill" : "bookmark") {
-            model.toggleSaved(verse)
+        let isSaved = verses.allSatisfy(model.isSaved)
+        Button(
+            isSaved ? "Remove from Saved" : verses.count == 1 ? "Save Verse" : "Save Verses",
+            systemImage: isSaved ? "bookmark.fill" : "bookmark"
+        ) {
+            model.toggleSaved(verses)
         }
         .sensoryFeedback(.selection, trigger: isSaved)
     }
@@ -31,11 +34,12 @@ struct SaveButton: View {
 
 struct ShareButton: View {
     @Environment(AppModel.self) private var model
-    let verse: Verse
+    /// Verses of one chapter, in order.
+    let verses: [Verse]
 
     var body: some View {
-        ShareLink(item: model.shareText(for: verse)) {
-            Label("Share Verse", systemImage: "square.and.arrow.up")
+        ShareLink(item: model.translation.quotation(of: verses)) {
+            Label(verses.count == 1 ? "Share Verse" : "Share Verses", systemImage: "square.and.arrow.up")
         }
     }
 }

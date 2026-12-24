@@ -32,6 +32,28 @@ final class BibleUITests: XCTestCase {
         capture("translation")
     }
 
+    @MainActor func testSelectingSeveralVerses() {
+        app.launch()
+        let read = app.buttons["Read Psalm 46"]
+        XCTAssertTrue(read.waitForExistence(timeout: 20))
+        read.tap()
+        XCTAssertTrue(app.buttons["verse-10"].waitForExistence(timeout: 5))
+        app.buttons["verse-10"].tap()
+        app.buttons["verse-8"].tap()
+        expectSelection("Psalm 46:8, 10")
+        app.buttons["verse-9"].tap()
+        expectSelection("Psalm 46:8–10")
+        app.buttons["Save Verses"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Remove from Saved"].firstMatch.waitForExistence(timeout: 5))
+        capture("verses-selected")
+
+        app.buttons["verse-9"].tap()
+        expectSelection("Psalm 46:8, 10")
+        app.buttons["Clear Selection"].tap()
+        XCTAssertTrue(app.staticTexts["selected-verses"].waitForNonExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["verse-10"].isSelected)
+    }
+
     @MainActor func testChoosingAChapter() {
         app.launch()
         openTab("Bible")
@@ -108,6 +130,11 @@ final class BibleUITests: XCTestCase {
         let tab = app.tabBars.buttons[name].firstMatch
         let button = tab.waitForExistence(timeout: 20) ? tab : app.buttons[name].firstMatch
         button.tap()
+    }
+
+    @MainActor private func expectSelection(_ title: String) {
+        let bar = app.staticTexts.matching(NSPredicate(format: "identifier == 'selected-verses' AND label == %@", title))
+        XCTAssertTrue(bar.firstMatch.waitForExistence(timeout: 5), "The bar should name \(title)")
     }
 
     @MainActor private func capture(_ name: String) {

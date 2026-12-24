@@ -149,6 +149,43 @@ public final class Translation: Identifiable, Sendable {
         "\(title(of: reference.chapterReference)):\(reference.verse)"
     }
 
+    /// "Psalm 46:1–3, 10" for verses of one chapter, in order.
+    public func title(of verses: [VerseReference]) -> String {
+        guard let first = verses.first else { return "" }
+        let spans = Self.spans(of: verses.map(\.verse)).map { span in
+            span.count == 1 ? "\(span.lowerBound)" : "\(span.lowerBound)–\(span.upperBound)"
+        }
+        return "\(title(of: first.chapterReference)):\(spans.joined(separator: ", "))"
+    }
+
+    /// Verses of one chapter, in order, as text to share. An ellipsis marks where verses are left out.
+    ///
+    ///     “Be still, and know that I am God: …”
+    ///     Psalm 46:10 (KJV)
+    public func quotation(of verses: [Verse]) -> String {
+        var text = ""
+        for (index, verse) in verses.enumerated() {
+            if index > 0 {
+                text += verses[index - 1].reference.verse + 1 == verse.reference.verse ? " " : " … "
+            }
+            text += verse.text.plain
+        }
+        return "“\(text)”\n\(title(of: verses.map(\.reference))) (\(id))"
+    }
+
+    /// Joins neighboring numbers: 1, 2, 3, 10 becomes 1...3, 10...10.
+    private static func spans(of numbers: [Int]) -> [ClosedRange<Int>] {
+        var spans: [ClosedRange<Int>] = []
+        for number in numbers {
+            if let last = spans.last, last.upperBound + 1 == number {
+                spans[spans.count - 1] = last.lowerBound...number
+            } else {
+                spans.append(number...number)
+            }
+        }
+        return spans
+    }
+
     /// "Psalms 46–50, Proverbs 1"
     public func title(of chapters: [ChapterReference]) -> String {
         var spans: [(book: String, first: Int, last: Int)] = []
