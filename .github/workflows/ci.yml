@@ -13,9 +13,21 @@ permissions:
   contents: read
 
 jobs:
+  kit:
+    runs-on: xcode-27
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test BibleKit
+        run: swift test --package-path Packages/BibleKit
+
   app:
     runs-on: xcode-27
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        device: [iPhone 17, iPhone Duo]
     steps:
       - uses: actions/checkout@v4
       - name: Select Xcode 27.1
@@ -23,29 +35,27 @@ jobs:
           ls -d /Applications/Xcode*
           sudo xcode-select -s "$(ls -d /Applications/Xcode_27.1*.app | sort | tail -1)"
           xcodebuild -version
-          xcrun simctl list devicetypes | grep -i iphone | tail -8
+      - name: Create the simulator
+        run: |
           xcrun simctl list runtimes
-      - name: Test BibleKit
-        run: swift test --package-path Packages/BibleKit
+          xcrun simctl list devicetypes | grep -i iphone | tail -8
+          runtime=$(xcrun simctl list runtimes -j | jq -r '[.runtimes[] | select(.platform == "iOS" and .isAvailable)] | sort_by(.version | split(".") | map(tonumber)) | last | .identifier')
+          id=$(xcrun simctl create "CI" "${{ matrix.device }}" "$runtime")
+          echo "SIMULATOR=$id" >> "$GITHUB_ENV"
+          xcrun simctl boot "$id"
       - name: Build the app
         run: >
           xcodebuild build-for-testing -project Bible.xcodeproj -scheme Bible
-          -destination 'generic/platform=iOS Simulator' -derivedDataPath build
-          CODE_SIGNING_ALLOWED=NO -quiet
-      - name: Test on iPhone and iPhone Duo
-        run: |
-          runtime=$(xcrun simctl list runtimes -j | jq -r '[.runtimes[] | select(.platform == "iOS" and .isAvailable)] | sort_by(.version | split(".") | map(tonumber)) | last | .identifier')
-          status=0
-          for device in "iPhone 17" "iPhone Duo"; do
-            id=$(xcrun simctl create "CI $device" "$device" "$runtime")
-            name=$(echo "$device" | tr ' ' '-')
-            xcodebuild test-without-building -project Bible.xcodeproj -scheme Bible \
-              -destination "id=$id" -derivedDataPath build -resultBundlePath "results/$name.xcresult" || status=1
-            xcrun xcresulttool export attachments --path "results/$name.xcresult" --output-path "screenshots/$name" || true
-          done
-          exit $status
+          -destination "id=$SIMULATOR" -derivedDataPath build CODE_SIGNING_ALLOWED=NO -quiet
+      - name: Walk the screens
+        run: >
+          xcodebuild test-without-building -project Bible.xcodeproj -scheme Bible
+          -destination "id=$SIMULATOR" -derivedDataPath build -resultBundlePath results.xcresult
+      - name: Export screenshots
+        if: always()
+        run: xcrun xcresulttool export attachments --path results.xcresult --output-path screenshots
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: screenshots
+          name: screenshots ${{ matrix.device }}
           path: screenshots
