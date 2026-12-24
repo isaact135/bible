@@ -2,15 +2,15 @@ import XCTest
 
 /// Walks the main screens and keeps a screenshot of each.
 final class BibleUITests: XCTestCase {
-    private var app: XCUIApplication!
+    @MainActor private var app: XCUIApplication!
 
-    override func setUp() async throws {
+    @MainActor override func setUp() async throws {
         continueAfterFailure = false
         app = XCUIApplication()
         app.launchArguments = ["-today", "2026-12-24", "-resetLibrary", "YES"]
     }
 
-    func testReadingTheVerseOfTheDay() {
+    @MainActor func testReadingTheVerseOfTheDay() {
         app.launch()
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Be still, and know that I am God'")).firstMatch.waitForExistence(timeout: 20))
         capture("today")
@@ -32,7 +32,7 @@ final class BibleUITests: XCTestCase {
         capture("translation")
     }
 
-    func testChoosingAChapter() {
+    @MainActor func testChoosingAChapter() {
         app.launch()
         openTab("Bible")
         XCTAssertTrue(app.staticTexts["Genesis"].waitForExistence(timeout: 5))
@@ -44,7 +44,7 @@ final class BibleUITests: XCTestCase {
         capture("bible-chapter")
     }
 
-    func testFollowingAPlan() {
+    @MainActor func testFollowingAPlan() {
         app.launch()
         openTab("Plans")
         let plan = app.buttons.containing(NSPredicate(format: "label CONTAINS 'Psalms in 30 days'")).firstMatch
@@ -61,7 +61,7 @@ final class BibleUITests: XCTestCase {
         capture("plan")
     }
 
-    func testSearching() {
+    @MainActor func testSearching() {
         app.launch()
         openTab("Search")
         XCTAssertTrue(app.staticTexts["Refuge"].firstMatch.waitForExistence(timeout: 5))
@@ -72,13 +72,13 @@ final class BibleUITests: XCTestCase {
         capture("search-results")
     }
 
-    private func openTab(_ name: String) {
+    @MainActor private func openTab(_ name: String) {
         let tab = app.tabBars.buttons[name].firstMatch
         let button = tab.waitForExistence(timeout: 20) ? tab : app.buttons[name].firstMatch
         button.tap()
     }
 
-    private func capture(_ name: String) {
+    @MainActor private func capture(_ name: String) {
         // Let navigation and glass animations settle.
         Thread.sleep(forTimeInterval: 1)
         let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
