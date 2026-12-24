@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  app:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select Xcode 27.1
+        run: |
+          ls -d /Applications/Xcode*
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_27.1*.app | sort | tail -1)"
+          xcodebuild -version
+          xcrun simctl list devicetypes | grep -i iphone | tail -8
+          xcrun simctl list runtimes
+      - name: Test BibleKit
+        run: swift test --package-path Packages/BibleKit
+      - name: Build the app
+        run: >
+          xcodebuild build-for-testing -project Bible.xcodeproj -scheme Bible
+          -destination 'generic/platform=iOS Simulator' -derivedDataPath build
+          CODE_SIGNING_ALLOWED=NO -quiet
+      - name: Test on iPhone and iPhone Duo
+        run: |
+          runtime=$(xcrun simctl list runtimes -j | jq -r '[.runtimes[] | select(.platform == "iOS" and .isAvailable)] | sort_by(.version | split(".") | map(tonumber)) | last | .identifier')
+          status=0
+          for device in "iPhone 17" "iPhone Duo"; do
+            id=$(xcrun simctl create "CI $device" "$device" "$runtime")
+            name=$(echo "$device" | tr ' ' '-')
+            xcodebuild test-without-building -project Bible.xcodeproj -scheme Bible \
+              -destination "id=$id" -derivedDataPath build -resultBundlePath "results/$name.xcresult" || status=1
+            xcrun xcresulttool export attachments --path "results/$name.xcresult" --output-path "screenshots/$name" || true
+          done
+          exit $status
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: screenshots
