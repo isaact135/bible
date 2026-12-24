@@ -35,7 +35,8 @@ struct SearchTab: View {
             .toolbarTitleDisplayMode(.inline)
             .navigationDestination(for: Passage.self) { ChapterView(passage: $0) }
         }
-        .searchable(text: $text, prompt: "Search the Bible")
+        // The default placement leaves the field off the screen on a closed iPhone Duo.
+        .searchable(text: $text, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search the Bible")
         .onSubmit(of: .search) {
             if let reference = model.translation.reference(typed: text) {
                 path.append(Passage(reference.chapter, verse: reference.verse))

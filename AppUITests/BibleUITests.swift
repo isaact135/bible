@@ -52,6 +52,7 @@ final class BibleUITests: XCTestCase {
         capture("plans")
         plan.tap()
         XCTAssertTrue(app.buttons["Start Plan"].waitForExistence(timeout: 5))
+        capture("plan-start")
         app.buttons["Start Plan"].tap()
         let mark = app.buttons["Mark Day 1 as Read"]
         XCTAssertTrue(mark.waitForExistence(timeout: 5))
@@ -70,6 +71,38 @@ final class BibleUITests: XCTestCase {
         let count = app.staticTexts.containing(NSPredicate(format: "label ENDSWITH 'verses'")).firstMatch
         XCTAssertTrue(count.waitForExistence(timeout: 10))
         capture("search-results")
+    }
+
+    @MainActor func testSearchingForAReference() {
+        app.launch()
+        openTab("Search")
+        let field = app.searchFields["Search the Bible"].firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        XCTAssertTrue(field.isHittable, "The search field should be on the screen")
+        field.tap()
+        field.typeText("John 3:16")
+        let link = app.buttons["Go to John 3:16"]
+        XCTAssertTrue(link.waitForExistence(timeout: 5))
+        capture("search-reference")
+        link.tap()
+        XCTAssertTrue(app.buttons["verse-16"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor func testFindingASavedVerseInTheDark() {
+        XCUIDevice.shared.appearance = .dark
+        defer { XCUIDevice.shared.appearance = .light }
+        app.launch()
+        let save = app.buttons["Save Verse"].firstMatch
+        XCTAssertTrue(save.waitForExistence(timeout: 20))
+        save.tap()
+        capture("dark-today")
+        app.buttons["Read Psalm 46"].tap()
+        XCTAssertTrue(app.buttons["verse-10"].waitForExistence(timeout: 5))
+        capture("dark-reading")
+        openTab("Bible")
+        app.staticTexts["Saved Verses"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Remove Psalm 46:10 from Saved"].waitForExistence(timeout: 5))
+        capture("dark-saved")
     }
 
     @MainActor private func openTab(_ name: String) {

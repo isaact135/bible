@@ -46,15 +46,21 @@ struct HeroArt: View {
     var height: CGFloat = 268
 
     var body: some View {
-        Color.clear
-            .frame(height: height)
-            .overlay { Image(name).resizable().scaledToFill() }
-            .clipped()
-            .backgroundExtensionEffect()
-            .overlay(alignment: .bottom) {
-                Wave().fill(Palette.groupedPage).frame(height: 44)
-            }
-            .accessibilityHidden(true)
+        GeometryReader { proxy in
+            // iPhone Duo keeps its controls at the side, so the picture and its wave run beneath them.
+            let insets = proxy.safeAreaInsets
+            Color.clear
+                .overlay { Image(name).resizable().scaledToFill() }
+                .clipped()
+                .backgroundExtensionEffect()
+                .overlay(alignment: .bottom) {
+                    Wave().fill(Palette.groupedPage).frame(height: 44)
+                }
+                .frame(width: proxy.size.width + insets.leading + insets.trailing)
+                .offset(x: -insets.leading)
+        }
+        .frame(height: height)
+        .accessibilityHidden(true)
     }
 }
 
