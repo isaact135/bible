@@ -37,10 +37,11 @@ jobs:
           xcodebuild -version
       - name: Create the simulator
         run: |
-          xcrun simctl list runtimes
-          xcrun simctl list devicetypes | grep -i iphone | tail -8
-          runtime=$(xcrun simctl list runtimes -j | jq -r '[.runtimes[] | select(.platform == "iOS" and .isAvailable)] | sort_by(.version | split(".") | map(tonumber)) | last | .identifier')
-          id=$(xcrun simctl create "CI" "${{ matrix.device }}" "$runtime")
+          # Some runtimes only support particular devices, so take the first that accepts this one.
+          for runtime in $(xcrun simctl list runtimes -j | jq -r '.runtimes[] | select(.platform == "iOS" and .isAvailable and .version != "27.0") | .identifier'); do
+            if id=$(xcrun simctl create CI "${{ matrix.device }}" "$runtime"); then break; fi
+          done
+          echo "Using $runtime"
           echo "SIMULATOR=$id" >> "$GITHUB_ENV"
           xcrun simctl boot "$id"
       - name: Build the app
@@ -52,7 +53,7 @@ jobs:
           xcodebuild test-without-building -project Bible.xcodeproj -scheme Bible
           -destination "id=$SIMULATOR" -derivedDataPath build -resultBundlePath results.xcresult
       - name: Export screenshots
-        if: always()
+        if: always() && hashFiles('results.xcresult/Info.plist') != ''
         run: xcrun xcresulttool export attachments --path results.xcresult --output-path screenshots
       - uses: actions/upload-artifact@v4
         if: always()
