@@ -17,7 +17,7 @@ jobs:
     runs-on: xcode-27
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Test BibleKit
         run: swift test --package-path Packages/BibleKit
 
@@ -29,7 +29,7 @@ jobs:
       matrix:
         device: [iPhone 17, iPhone Duo]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Select Xcode 27.1
         run: |
           ls -d /Applications/Xcode*
