@@ -25,7 +25,7 @@ jobs:
   # One job for both devices: Mac runners with this image are scarce, and the app builds once.
   app:
     runs-on: xcode-27
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
       - name: Select Xcode 27.1
@@ -40,7 +40,6 @@ jobs:
               if id=$(xcrun simctl create "$1" "$1" "$runtime"); then
                 echo "$1 on $runtime"
                 echo "$2=$id" >> "$GITHUB_ENV"
-                xcrun simctl boot "$id"
                 return
               fi
             done
@@ -52,14 +51,12 @@ jobs:
         run: >
           xcodebuild build-for-testing -project Bible.xcodeproj -scheme Bible
           -destination "id=$IPHONE" -derivedDataPath build CODE_SIGNING_ALLOWED=NO -quiet
-      - name: Walk the screens on both devices
-        run: >
-          xcodebuild test-without-building -project Bible.xcodeproj -scheme Bible
-          -destination "id=$IPHONE" -destination "id=$DUO"
-          -derivedDataPath build -resultBundlePath results.xcresult
-      - name: Export screenshots
-        if: always() && hashFiles('results.xcresult/Info.plist') != ''
-        run: xcrun xcresulttool export attachments --path results.xcresult --output-path screenshots
+      # One simulator at a time: with both running, the runner stalls and tests time out.
+      - name: Walk the screens on iPhone 17
+        run: .github/walk.sh "$IPHONE" iphone
+      - name: Walk the screens on iPhone Duo
+        if: ${{ !cancelled() && env.DUO != '' }}
+        run: .github/walk.sh "$DUO" duo
       - uses: actions/upload-artifact@v4
         if: always()
         with:

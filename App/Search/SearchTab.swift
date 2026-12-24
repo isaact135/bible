@@ -101,7 +101,7 @@ private struct SearchResultsView: View {
                 if let reference = model.translation.reference(typed: text) {
                     referenceLink(reference)
                 }
-                if let results {
+                if let results, results.total > 0 || model.translation.reference(typed: text) == nil {
                     Text(summary(of: results)).font(.subheadline).foregroundStyle(Palette.secondaryInk)
                         .padding(.horizontal, 4)
                     if !results.verses.isEmpty {

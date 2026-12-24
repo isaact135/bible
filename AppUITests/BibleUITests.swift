@@ -89,8 +89,7 @@ final class BibleUITests: XCTestCase {
     }
 
     @MainActor func testFindingASavedVerseInTheDark() {
-        XCUIDevice.shared.appearance = .dark
-        defer { XCUIDevice.shared.appearance = .light }
+        app.launchArguments += ["-dark", "YES"]
         app.launch()
         let save = app.buttons["Save Verse"].firstMatch
         XCTAssertTrue(save.waitForExistence(timeout: 20))

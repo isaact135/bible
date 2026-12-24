@@ -9,6 +9,10 @@ struct BibleApp: App {
         WindowGroup {
             RootView()
                 .environment(model)
+                #if DEBUG
+                // Lets UI tests see the dark colors: -dark YES
+                .preferredColorScheme(UserDefaults.standard.bool(forKey: "dark") ? .dark : nil)
+                #endif
         }
     }
 }
