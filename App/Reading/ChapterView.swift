@@ -7,7 +7,10 @@ struct ChapterView: View {
     private let opening: Passage
     @State private var reference: ChapterReference
     @State private var selection: Set<VerseReference> = []
+    /// The verse to scroll to next.
+    @State private var target: VerseReference?
     @State private var showsTranslations = false
+    @State private var showsVerses = false
 
     init(passage: Passage) {
         opening = passage
@@ -15,9 +18,12 @@ struct ChapterView: View {
     }
 
     var body: some View {
+        let chapter = try? model.translation.chapter(reference)
         Group {
-            if let chapter = try? model.translation.chapter(reference), !chapter.verses.isEmpty {
-                ChapterPages(chapter: chapter, openingVerse: openingVerse, selection: $selection) { turn(to: $0) }
+            if let chapter, !chapter.verses.isEmpty {
+                ChapterPages(
+                    chapter: chapter, openingVerse: openingVerse, target: $target, selection: $selection
+                ) { turn(to: $0) }
                     .id(reference)
             } else {
                 ContentUnavailableView(
@@ -30,16 +36,31 @@ struct ChapterView: View {
         .navigationTitle(model.translation.title(of: reference))
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
+                Button("Go to Verse", systemImage: "list.number") { showsVerses = true }
+            }
+            ToolbarItem(placement: .topBarTrailing) {
                 Button(model.translation.id) { showsTranslations = true }
                     .accessibilityLabel("Translation: \(model.translation.name)")
             }
         }
         .sheet(isPresented: $showsTranslations) { TranslationPicker() }
+        .sheet(isPresented: $showsVerses) {
+            VersePicker(
+                title: model.translation.title(of: reference),
+                verses: chapter?.verses.map(\.reference.verse) ?? []
+            ) { go(to: reference.verse($0)) }
+        }
     }
 
     private var openingVerse: VerseReference? {
         guard reference == opening.chapter, let verse = opening.verse else { return nil }
         return reference.verse(verse)
+    }
+
+    /// Selects the verse as well, so it stands out and is ready to save or share.
+    private func go(to verse: VerseReference) {
+        selection = [verse]
+        target = verse
     }
 
     private func turn(to chapter: ChapterReference) {
@@ -52,6 +73,7 @@ private struct ChapterPages: View {
     @Environment(AppModel.self) private var model
     let chapter: Chapter
     let openingVerse: VerseReference?
+    @Binding var target: VerseReference?
     @Binding var selection: Set<VerseReference>
     let turn: (ChapterReference) -> Void
 
@@ -65,7 +87,8 @@ private struct ChapterPages: View {
                         if proxy.size.width >= 700, proxy.size.height >= 500 {
                             facingPages(in: proxy)
                         } else {
-                            LazyVStack(alignment: .leading, spacing: 10) {
+                            // Not lazy, here and below, so that every verse is laid out and can be scrolled to.
+                            VStack(alignment: .leading, spacing: 10) {
                                 verses(chapter.verses.indices)
                             }
                             .frame(maxWidth: 620)
@@ -78,6 +101,11 @@ private struct ChapterPages: View {
                 }
                 .onAppear {
                     if let openingVerse, openingVerse.verse > 1 { scroll.scrollTo(openingVerse, anchor: .center) }
+                }
+                .onChange(of: target) {
+                    guard let target else { return }
+                    scroll.scrollTo(target, anchor: .center)
+                    self.target = nil
                 }
             }
         }
@@ -112,7 +140,7 @@ private struct ChapterPages: View {
             lengths: chapter.verses.map { $0.text.plain.count },
             pageCapacity: pageCapacity(width: proxy.size.width - center, height: proxy.size.height)
         )
-        return LazyVStack(alignment: .leading, spacing: 28) {
+        return VStack(alignment: .leading, spacing: 28) {
             ForEach(spreads, id: \.left) { spread in
                 HStack(alignment: .top, spacing: 0) {
                     VStack(alignment: .leading, spacing: 6) { verses(spread.left) }

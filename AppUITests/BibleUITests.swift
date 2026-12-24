@@ -64,6 +64,16 @@ final class BibleUITests: XCTestCase {
         app.buttons["Genesis 1"].tap()
         XCTAssertTrue(app.buttons["verse-1"].waitForExistence(timeout: 5))
         capture("bible-chapter")
+
+        XCTAssertFalse(app.buttons["verse-27"].isHittable)
+        app.buttons["Go to Verse"].tap()
+        let number = app.buttons["Verse 27"]
+        XCTAssertTrue(number.waitForExistence(timeout: 5))
+        capture("verse-picker")
+        number.tap()
+        expectSelection("Genesis 1:27")
+        XCTAssertTrue(app.buttons["verse-27"].isHittable, "The chapter should scroll to the chosen verse")
+        capture("verse-chosen")
     }
 
     @MainActor func testFollowingAPlan() {

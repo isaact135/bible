@@ -4,8 +4,8 @@ A Bible app for iPhone, including iPhone Duo. It opens on the verse of the day a
 
 - **Today**: a verse for each day of the year
 - **Plans**: five reading plans that wait for you if you miss a day
-- **Bible**: the whole King James Version, with Psalm headings and italics. Tap verses to save or share
-  them together
+- **Bible**: the whole King James Version, with Psalm headings and italics. Go straight to a verse, or
+  tap verses to save or share them together
 - **Search**: words, or references such as "John 3:16"
 
 ## Running it

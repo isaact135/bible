@@ -44,6 +44,28 @@ struct ShareButton: View {
     }
 }
 
+/// Chapter or verse numbers to choose from. The name goes before each number for VoiceOver, as in "Psalm 46".
+struct NumberGrid: View {
+    let numbers: [Int]
+    let name: String
+    let choose: (Int) -> Void
+
+    var body: some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 46), spacing: 6)], spacing: 6) {
+            ForEach(numbers, id: \.self) { number in
+                Button { choose(number) } label: {
+                    Text("\(number)")
+                        .foregroundStyle(Palette.ink)
+                        .frame(maxWidth: .infinity, minHeight: 46)
+                        .background(Palette.groupedPage, in: .rect(cornerRadius: 14))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("\(name) \(number)")
+            }
+        }
+    }
+}
+
 /// A woodcut across the top of a page, ending in a wave.
 struct HeroArt: View {
     let name: String

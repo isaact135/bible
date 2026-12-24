@@ -109,19 +109,8 @@ private struct BookList: View {
     }
 
     private func chapters(of book: Book) -> some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 46), spacing: 6)], spacing: 6) {
-            ForEach(1...book.chapterCount, id: \.self) { number in
-                Button {
-                    openChapter(ChapterReference(book: book.code, chapter: number))
-                } label: {
-                    Text("\(number)")
-                        .foregroundStyle(Palette.ink)
-                        .frame(maxWidth: .infinity, minHeight: 46)
-                        .background(Palette.groupedPage, in: .rect(cornerRadius: 14))
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("\(book.chapterName) \(number)")
-            }
+        NumberGrid(numbers: Array(1...book.chapterCount), name: book.chapterName) { number in
+            openChapter(ChapterReference(book: book.code, chapter: number))
         }
         .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 16, trailing: 16))
     }
