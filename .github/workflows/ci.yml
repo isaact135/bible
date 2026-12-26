@@ -51,12 +51,24 @@ jobs:
         run: >
           xcodebuild build-for-testing -project Bible.xcodeproj -scheme Bible
           -destination "id=$IPHONE" -derivedDataPath build CODE_SIGNING_ALLOWED=NO -quiet
+      # Temporary: finds why the app quit while saving several verses.
+      - name: Repeat the verse selection test on iPhone Duo
+        continue-on-error: true
+        run: |
+          xcrun simctl bootstatus "$DUO" -b
+          xcodebuild test-without-building -project Bible.xcodeproj -scheme Bible -destination "id=$DUO" \
+            -derivedDataPath build -only-testing:BibleUITests/BibleUITests/testSelectingSeveralVerses \
+            -test-iterations 25 -run-tests-until-failure
+          .github/crashes.sh
       # One simulator at a time: with both running, the runner stalls and tests time out.
       - name: Walk the screens on iPhone 17
         run: .github/walk.sh "$IPHONE" iphone
       - name: Walk the screens on iPhone Duo
         if: ${{ !cancelled() && env.DUO != '' }}
         run: .github/walk.sh "$DUO" duo
+      - name: Print crash reports
+        if: ${{ failure() }}
+        run: .github/crashes.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
