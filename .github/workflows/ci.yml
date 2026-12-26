@@ -58,8 +58,8 @@ jobs:
           xcrun simctl bootstatus "$DUO" -b
           xcodebuild test-without-building -project Bible.xcodeproj -scheme Bible -destination "id=$DUO" \
             -derivedDataPath build -only-testing:BibleUITests/BibleUITests/testSelectingSeveralVerses \
-            -test-iterations 25 -run-tests-until-failure
-          .github/crashes.sh
+            -test-iterations 25 -run-tests-until-failure \
+            || .github/crashes.sh
       # One simulator at a time: with both running, the runner stalls and tests time out.
       - name: Walk the screens on iPhone 17
         run: .github/walk.sh "$IPHONE" iphone
