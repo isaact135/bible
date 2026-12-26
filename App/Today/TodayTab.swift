@@ -69,8 +69,8 @@ private struct TodayPage: View {
         .background { Palette.sky.ignoresSafeArea() }
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
-                SaveButton(verse: verse.reference)
-                ShareButton(verse: verse)
+                SaveButton(verses: [verse.reference])
+                ShareButton(verses: [verse])
             }
         }
     }

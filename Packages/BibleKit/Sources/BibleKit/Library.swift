@@ -12,10 +12,16 @@ public struct Library: Codable, Equatable, Sendable {
     public func isSaved(_ verse: VerseReference) -> Bool { savedVerses.contains(verse) }
 
     public mutating func toggleSaved(_ verse: VerseReference) {
-        if let index = savedVerses.firstIndex(of: verse) {
-            savedVerses.remove(at: index)
+        toggleSaved([verse])
+    }
+
+    /// Saves whichever of these aren't saved yet, keeping them in the order given. When all are saved, removes them.
+    public mutating func toggleSaved(_ verses: [VerseReference]) {
+        let unsaved = verses.filter { !isSaved($0) }
+        if unsaved.isEmpty {
+            savedVerses.removeAll(where: verses.contains)
         } else {
-            savedVerses.insert(verse, at: 0)
+            savedVerses.insert(contentsOf: unsaved, at: 0)
         }
     }
 
