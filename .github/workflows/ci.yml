@@ -57,6 +57,9 @@ jobs:
       - name: Walk the screens on iPhone Duo
         if: ${{ !cancelled() && env.DUO != '' }}
         run: .github/walk.sh "$DUO" duo
+      - name: Print crash reports
+        if: ${{ failure() }}
+        run: .github/crashes.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
