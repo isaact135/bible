@@ -47,6 +47,10 @@ jobs:
           }
           create "iPhone 17" IPHONE
           create "iPhone Duo" DUO
+      - name: Turn off background work
+        run: |
+          sudo mdutil -a -i off # Spotlight indexing on the Mac itself
+          for id in $IPHONE $DUO; do .github/quiet.sh "$id"; done
       - name: Build the app
         run: >
           xcodebuild build-for-testing -project Bible.xcodeproj -scheme Bible
