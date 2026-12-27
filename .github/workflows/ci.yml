@@ -22,50 +22,69 @@ jobs:
       - uses: actions/checkout@v7
       - run: swift test --package-path Packages/BibleKit
 
-  # One job for both devices: Mac runners with this image are scarce, and the app builds once.
+  # Each device gets a Mac, and its tests are split over two simulators there. More than two slow each other down.
   app:
+    name: app (${{ matrix.device }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - device: iPhone 17
+            slug: iphone
+          - device: iPhone Duo
+            slug: duo
     runs-on: xcode-27
-    timeout-minutes: 60
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
       - name: Select Xcode 27.1
         run: |
           sudo xcode-select -s "$(ls -d /Applications/Xcode_27.1*.app | sort | tail -1)"
           xcodebuild -version
-      - name: Create the simulators
+      # They boot while the app builds. walk.sh waits until they are ready.
+      - name: Create and start two simulators
+        env:
+          DEVICE: ${{ matrix.device }}
         run: |
+          sudo mdutil -a -i off # Spotlight indexing on the Mac itself
           create() {
             # Some runtimes only support particular devices, so take the first that accepts this one.
             for runtime in $(xcrun simctl list runtimes -j | jq -r '.runtimes[] | select(.platform == "iOS" and .isAvailable and .version != "27.0") | .identifier'); do
-              if id=$(xcrun simctl create "$1" "$1" "$runtime"); then
-                echo "$1 on $runtime"
-                echo "$2=$id" >> "$GITHUB_ENV"
+              if id=$(xcrun simctl create "$DEVICE" "$DEVICE" "$runtime"); then
+                echo "$DEVICE on $runtime"
+                echo "$1=$id" >> "$GITHUB_ENV"
+                .github/quiet.sh "$id"
+                xcrun simctl boot "$id" > /dev/null 2>&1 &
                 return
               fi
             done
             return 1
           }
-          create "iPhone 17" IPHONE
-          create "iPhone Duo" DUO
-      - name: Turn off background work
-        run: |
-          sudo mdutil -a -i off # Spotlight indexing on the Mac itself
-          for id in $IPHONE $DUO; do .github/quiet.sh "$id"; done
+          create FIRST
+          create SECOND
       - name: Build the app
         run: >
           xcodebuild build-for-testing -project Bible.xcodeproj -scheme Bible
-          -destination "id=$IPHONE" -derivedDataPath build CODE_SIGNING_ALLOWED=NO -quiet
-      # One simulator at a time: with both running, the runner stalls and tests time out.
-      - name: Walk the screens on iPhone 17
-        run: .github/walk.sh "$IPHONE" iphone
-      - name: Walk the screens on iPhone Duo
-        if: ${{ !cancelled() && env.DUO != '' }}
-        run: .github/walk.sh "$DUO" duo
+          -destination "generic/platform=iOS Simulator" ARCHS=arm64 -derivedDataPath build CODE_SIGNING_ALLOWED=NO -quiet
+      - name: Walk the screens
+        env:
+          SLUG: ${{ matrix.slug }}
+        run: |
+          # About half the time. The second simulator runs everything else, so new tests are never left out.
+          half=(testChoosingAChapter testFindingASavedVerseInTheDark testSearchingForAReference)
+          .github/walk.sh "$SECOND" "$SLUG-2" "${half[@]/#/-skip-testing:BibleUITests/BibleUITests/}" > second.log 2>&1 &
+          status=0
+          .github/walk.sh "$FIRST" "$SLUG-1" "${half[@]/#/-only-testing:BibleUITests/BibleUITests/}" || status=$?
+          wait $! || status=$?
+          echo "::group::Second simulator"
+          cat second.log
+          echo "::endgroup::"
+          exit $status
       - name: Print crash reports
         if: ${{ failure() }}
         run: .github/crashes.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: screenshots
+          name: screenshots-${{ matrix.slug }}
           path: screenshots

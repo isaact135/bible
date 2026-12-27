@@ -1,9 +1,9 @@
 #!/bin/bash
-# Runs the UI tests on one simulator and keeps their screenshots: walk.sh <simulator id> <name>
+# Runs the UI tests on one simulator and keeps their screenshots: walk.sh <simulator id> <name> [xcodebuild arguments]
 set -uo pipefail
 xcrun simctl bootstatus "$1" -b
 xcodebuild test-without-building -project Bible.xcodeproj -scheme Bible \
-  -destination "id=$1" -derivedDataPath build -resultBundlePath "$2.xcresult"
+  -destination "id=$1" -derivedDataPath build -resultBundlePath "$2.xcresult" "${@:3}"
 status=$?
 xcrun simctl shutdown "$1"
 xcrun xcresulttool export attachments --path "$2.xcresult" --output-path "screenshots/$2"
