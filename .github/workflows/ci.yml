@@ -13,7 +13,27 @@ permissions:
   contents: read
 
 jobs:
+  # A merge whose files are exactly what its pull request tested doesn't need testing again.
+  tested:
+    if: ${{ github.event_name == 'push' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+      actions: read
+    outputs:
+      tested: ${{ steps.check.outputs.tested }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: echo "tested=$(.github/tested.sh)" | tee -a "$GITHUB_OUTPUT"
+
   kit:
+    needs: tested
+    if: ${{ !cancelled() && needs.tested.outputs.tested != 'true' }}
     runs-on: ubuntu-latest
     container: swift:6.3
     timeout-minutes: 20
@@ -24,6 +44,8 @@ jobs:
 
   # One job for both devices: Mac runners with this image are scarce, and the app builds once.
   app:
+    needs: tested
+    if: ${{ !cancelled() && needs.tested.outputs.tested != 'true' }}
     runs-on: xcode-27
     timeout-minutes: 60
     steps:
