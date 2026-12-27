@@ -138,8 +138,10 @@ final class BibleUITests: XCTestCase {
 
     @MainActor private func openTab(_ name: String) {
         let tab = app.tabBars.buttons[name].firstMatch
-        let button = tab.waitForExistence(timeout: 20) ? tab : app.buttons[name].firstMatch
-        button.tap()
+        // iPhone Duo has no tab bar, so waiting for one there would use up the whole timeout.
+        let button = app.buttons[name].firstMatch
+        XCTAssertTrue(button.waitForExistence(timeout: 20))
+        (tab.exists ? tab : button).tap()
     }
 
     @MainActor private func expectSelection(_ title: String) {
