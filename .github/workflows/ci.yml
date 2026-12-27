@@ -54,7 +54,7 @@ jobs:
                 echo "$DEVICE on $runtime"
                 echo "$1=$id" >> "$GITHUB_ENV"
                 .github/quiet.sh "$id"
-                xcrun simctl boot "$id"
+                xcrun simctl boot "$id" > /dev/null 2>&1 &
                 return
               fi
             done
@@ -65,7 +65,7 @@ jobs:
       - name: Build the app
         run: >
           xcodebuild build-for-testing -project Bible.xcodeproj -scheme Bible
-          -destination "id=$FIRST" -derivedDataPath build CODE_SIGNING_ALLOWED=NO -quiet
+          -destination "generic/platform=iOS Simulator" ARCHS=arm64 -derivedDataPath build CODE_SIGNING_ALLOWED=NO -quiet
       - name: Walk the screens
         env:
           SLUG: ${{ matrix.slug }}
