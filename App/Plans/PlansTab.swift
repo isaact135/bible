@@ -94,9 +94,9 @@ struct ArtTile: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Color.clear
-                .frame(height: 128)
-                .overlay { Image(art).resizable().scaledToFill() }
+            Image(art)
+                .resizable()
+                .scaledToFit()
                 .clipShape(.rect(cornerRadius: 22))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
@@ -118,10 +118,9 @@ private struct StartedPlanCard: View {
     var body: some View {
         Card {
             VStack(alignment: .leading, spacing: 0) {
-                Color.clear
-                    .frame(height: 178)
-                    .overlay { Image(plan.art).resizable().scaledToFill() }
-                    .clipped()
+                Image(plan.art)
+                    .resizable()
+                    .scaledToFit()
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 10) {
                     VStack(alignment: .leading, spacing: 3) {
@@ -133,6 +132,8 @@ private struct StartedPlanCard: View {
                 .padding(EdgeInsets(top: 14, leading: 18, bottom: 16, trailing: 18))
             }
         }
+        // Any wider and the whole picture would fill the screen.
+        .frame(maxWidth: 420)
         .contentShape(.rect(cornerRadius: 26))
     }
 
