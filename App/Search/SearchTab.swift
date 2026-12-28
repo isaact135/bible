@@ -9,14 +9,16 @@ struct SearchTab: View {
     var body: some View {
         NavigationStack(path: $path) {
             GeometryReader { proxy in
-                if proxy.size.width >= 700, proxy.size.height >= 500 {
+                let page = proxy.fullSize
+                if proxy.size.width >= 700, page.height >= 500 {
                     // Each side takes half the display, so the fold falls between them.
                     let insets = proxy.safeAreaInsets
-                    let center = (proxy.size.width + insets.leading + insets.trailing) / 2 - insets.leading
+                    let center = page.width / 2 - insets.leading
                     HStack(spacing: 0) {
-                        SearchTopics { text = $0 }.frame(width: center)
+                        SearchTopics(pageSize: CGSize(width: center, height: page.height)) { text = $0 }
+                            .frame(width: center)
                         if isSearching {
-                            SearchResultsView(text: text)
+                            SearchResultsView(text: text, pageHeight: page.height)
                         } else {
                             ContentUnavailableView(
                                 "Search the Bible", systemImage: "magnifyingglass",
@@ -25,9 +27,9 @@ struct SearchTab: View {
                         }
                     }
                 } else if isSearching {
-                    SearchResultsView(text: text)
+                    SearchResultsView(text: text, pageHeight: page.height)
                 } else {
-                    SearchTopics { text = $0 }
+                    SearchTopics(pageSize: page) { text = $0 }
                 }
             }
             .background { Palette.groupedPage.ignoresSafeArea() }
@@ -57,15 +59,16 @@ private enum Topic: String, CaseIterable {
 
 private struct SearchTopics: View {
     @Environment(\.dynamicTypeSize) private var typeSize
+    let pageSize: CGSize
     let choose: (String) -> Void
 
     var body: some View {
         ScrollView {
             VStack(spacing: 14) {
-                HeroArt(name: "SearchSheep", height: 230)
+                HeroArt(name: "SearchSheep", pageHeight: pageSize.height)
                 let columns = Array(
                     repeating: GridItem(.flexible(), spacing: 14, alignment: .top),
-                    count: typeSize.isAccessibilitySize ? 1 : 2
+                    count: typeSize.isAccessibilitySize ? 1 : pageSize.width >= 700 ? 4 : 2
                 )
                 LazyVGrid(columns: columns, spacing: 16) {
                     ForEach(Topic.allCases, id: \.self) { topic in
@@ -83,6 +86,7 @@ private struct SearchTopics: View {
 private struct SearchResultsView: View {
     @Environment(AppModel.self) private var model
     let text: String
+    let pageHeight: CGFloat
 
     private struct Request: Equatable {
         let text: String
@@ -96,7 +100,7 @@ private struct SearchResultsView: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 14) {
                 if let topic = Topic.allCases.first(where: { $0.rawValue.lowercased() == text.lowercased() }) {
-                    HeroArt(name: topic.art, height: 230).padding(.horizontal, -16)
+                    HeroArt(name: topic.art, pageHeight: pageHeight).padding(.horizontal, -16)
                 }
                 if let reference = model.translation.reference(typed: text) {
                     referenceLink(reference)

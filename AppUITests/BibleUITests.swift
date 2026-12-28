@@ -105,6 +105,23 @@ final class BibleUITests: XCTestCase {
         capture("search-results")
     }
 
+    /// Wide, short pages are where pictures are most easily cut off.
+    @MainActor func testPicturesOnASidewaysPhone() {
+        XCUIDevice.shared.orientation = .landscapeLeft
+        defer { XCUIDevice.shared.orientation = .portrait }
+        app.launch()
+        openTab("Search")
+        XCTAssertTrue(app.staticTexts["Refuge"].firstMatch.waitForExistence(timeout: 5))
+        capture("sideways-search")
+        openTab("Plans")
+        let plan = app.buttons.containing(NSPredicate(format: "label CONTAINS 'Psalms in 30 days'")).firstMatch
+        XCTAssertTrue(plan.waitForExistence(timeout: 5))
+        capture("sideways-plans")
+        plan.tap()
+        XCTAssertTrue(app.buttons["Start Plan"].waitForExistence(timeout: 5))
+        capture("sideways-plan")
+    }
+
     @MainActor func testSearchingForAReference() {
         app.launch()
         openTab("Search")
