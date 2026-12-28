@@ -190,23 +190,77 @@ private let kjv = try! Translation(url: resources.appending(path: "KJV.sqlite"))
     }
 }
 
-@Suite struct SpreadsTests {
-    @Test func shortChapterFillsOneSpread() {
-        let spreads = Spreads.divide(lengths: [100, 100, 100, 100], pageCapacity: 600)
-        #expect(spreads.count == 1)
-        #expect(spreads[0] == (0..<2, 2..<4))
+@Suite struct PagesTests {
+    /// Ten characters to a line, each line one unit high.
+    private func lines(_ item: PageItem, page: Int) -> Double {
+        guard case .verse(_, let part) = item else { return 1 }
+        return (Double(part.count) / 10).rounded(.up)
     }
 
-    @Test func longChapterKeepsEveryVerseInOrder() {
-        let lengths = (0..<176).map { 60 + ($0 * 37) % 200 }
-        let spreads = Spreads.divide(lengths: lengths, pageCapacity: 700)
-        #expect(spreads.count > 5)
-        #expect(spreads.flatMap { Array($0.left) + Array($0.right) } == Array(0..<176))
+    private func chapter(_ verses: [String], headings: [Heading] = []) -> Chapter {
+        let reference = ChapterReference(book: "PSA", chapter: 1)
+        return Chapter(
+            reference: reference,
+            verses: verses.enumerated().map { Verse(reference: reference.verse($0 + 1), text: StyledText(markup: $1)) },
+            headings: headings
+        )
     }
 
-    @Test func verseLongerThanAPageStillFits() {
-        let spreads = Spreads.divide(lengths: [900, 10], pageCapacity: 100)
-        #expect(spreads.map(\.left) == [0..<1, 1..<2])
-        #expect(Spreads.divide(lengths: [], pageCapacity: 100).isEmpty)
+    /// The text of each verse, joined from its parts.
+    private func text(of pages: [[PageItem]]) -> [Int: String] {
+        var text: [Int: String] = [:]
+        for case .verse(let verse, let part) in pages.joined() {
+            text[verse.reference.verse, default: ""] += verse.text.part(part).plain
+        }
+        return text
+    }
+
+    @Test func shortChapterFillsOnePage() {
+        let pages = Pages.divide(chapter(["In the", "beginning"]), height: 10, spacing: 0, measure: lines)
+        #expect(pages.count == 1)
+        #expect(pages[0].count == 3)
+        #expect(pages[0].first == .title(ChapterReference(book: "PSA", chapter: 1)))
+    }
+
+    @Test func longChapterKeepsEveryWordAndFillsNoPageTooFar() {
+        let verses = (0..<176).map { verse in (0...(verse * 7) % 40).map { "word\($0)" }.joined(separator: " ") }
+        let pages = Pages.divide(chapter(verses), height: 12, spacing: 0.5, measure: lines)
+        #expect(pages.count > 20)
+        for page in pages {
+            let height = page.map { lines($0, page: 0) }.reduce(0, +) + Double(page.count - 1) * 0.5
+            #expect(height <= 12)
+        }
+        let text = text(of: pages)
+        for (index, verse) in verses.enumerated() { #expect(text[index + 1] == verse) }
+    }
+
+    @Test func verseCarriesOnOverThePage() throws {
+        let verse = "one two three <i>four five six</i> seven eight nine ten"
+        let pages = Pages.divide(chapter([verse]), height: 4, spacing: 0, measure: lines)
+        #expect(pages.count == 2)
+        #expect(text(of: pages)[1] == StyledText(markup: verse).plain)
+        #expect(Pages.index(ofVerse: 1, in: pages) == 0)
+        #expect(Pages.index(ofVerse: 1, character: 40, in: pages) == 1)
+        #expect(Pages.index(ofVerse: 2, in: pages) == nil)
+    }
+
+    @Test func headingMovesWithItsVerse() {
+        let heading = Heading(kind: .acrostic, beforeVerse: 2, text: StyledText(markup: "BETH"))
+        let pages = Pages.divide(chapter(["Blessed", "Wherewithal"], headings: [heading]), height: 3, spacing: 0, measure: lines)
+        #expect(pages.count == 2)
+        #expect(pages[1].first == .heading(heading))
+    }
+
+    @Test func textTooLargeForThePageStillMovesOn() {
+        let pages = Pages.divide(chapter(["one two three"]), height: 0.5, spacing: 0, measure: lines)
+        #expect(pages.count == 4)
+        #expect(text(of: pages)[1] == "one two three")
+    }
+
+    @Test func partsKeepTheirStyles() {
+        let text = StyledText(markup: "the <sc>Lord</sc> <i>is</i> good")
+        #expect(text.wordStarts == [4, 9, 12])
+        #expect(text.part(4..<11).runs.map(\.style) == [.divineName, .plain, .added])
+        #expect(text.part(4..<11).plain == "Lord is")
     }
 }
