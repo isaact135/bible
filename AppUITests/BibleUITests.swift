@@ -116,7 +116,8 @@ final class BibleUITests: XCTestCase {
         capture("sideways-search")
         // The topics start below the picture and aren't loaded until they are near the screen.
         let topic = app.staticTexts["Refuge"].firstMatch
-        for _ in 0..<3 where !topic.exists { app.swipeUp() }
+        // Swiping the app itself starts from where its middle was upright, which is the title bar here.
+        for _ in 0..<3 where !topic.exists { app.scrollViews.firstMatch.swipeUp() }
         XCTAssertTrue(topic.exists)
         capture("sideways-topics")
         openTab("Plans")
