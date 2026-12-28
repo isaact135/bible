@@ -34,4 +34,32 @@ public struct StyledText: Hashable, Sendable {
         }
         self.runs = runs
     }
+
+    private init(runs: [Run]) { self.runs = runs }
+
+    /// Where each word after the first begins, counted in characters.
+    public var wordStarts: [Int] {
+        var starts: [Int] = []
+        var afterSpace = false
+        for (index, character) in plain.enumerated() {
+            if afterSpace, character != " " { starts.append(index) }
+            afterSpace = character == " "
+        }
+        return starts
+    }
+
+    /// These characters of the text, in the same styles.
+    public func part(_ range: Range<Int>) -> StyledText {
+        var start = 0
+        var parts: [Run] = []
+        for run in runs {
+            let end = start + run.text.count
+            let from = max(range.lowerBound, start), to = min(range.upperBound, end)
+            if from < to {
+                parts.append(Run(text: String(run.text.dropFirst(from - start).prefix(to - from)), style: run.style))
+            }
+            start = end
+        }
+        return StyledText(runs: parts)
+    }
 }

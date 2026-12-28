@@ -39,14 +39,17 @@ final class BibleUITests: XCTestCase {
         read.tap()
         XCTAssertTrue(app.buttons["verse-10"].waitForExistence(timeout: 5))
         app.buttons["verse-10"].tap()
+        show("verse-8", backward: true)
         app.buttons["verse-8"].tap()
         expectSelection("Psalm 46:8, 10")
+        show("verse-9")
         app.buttons["verse-9"].tap()
         expectSelection("Psalm 46:8–10")
         app.buttons["Save Verses"].firstMatch.tap()
         XCTAssertTrue(app.buttons["Remove from Saved"].firstMatch.waitForExistence(timeout: 5))
         capture("verses-selected")
 
+        show("verse-9")
         app.buttons["verse-9"].tap()
         expectSelection("Psalm 46:8, 10")
         app.buttons["Clear Selection"].tap()
@@ -65,15 +68,53 @@ final class BibleUITests: XCTestCase {
         XCTAssertTrue(app.buttons["verse-1"].waitForExistence(timeout: 5))
         capture("bible-chapter")
 
-        XCTAssertFalse(app.buttons["verse-27"].isHittable)
+        XCTAssertFalse(app.buttons["verse-27"].exists)
         app.buttons["Go to Verse"].tap()
         let number = app.buttons["Verse 27"]
         XCTAssertTrue(number.waitForExistence(timeout: 5))
         capture("verse-picker")
         number.tap()
         expectSelection("Genesis 1:27")
-        XCTAssertTrue(app.buttons["verse-27"].isHittable, "The chapter should scroll to the chosen verse")
+        XCTAssertTrue(app.buttons["verse-27"].isHittable, "The book should open at the chosen verse")
         capture("verse-chosen")
+    }
+
+    @MainActor func testTurningPages() {
+        app.launch()
+        openTab("Bible")
+        app.staticTexts["Genesis"].tap()
+        XCTAssertTrue(app.buttons["Genesis 1"].waitForExistence(timeout: 5))
+        app.buttons["Genesis 1"].tap()
+        let first = app.buttons["verse-1"]
+        XCTAssertTrue(first.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Previous Page"].exists, "Nothing comes before Genesis 1")
+
+        app.swipeLeft()
+        XCTAssertTrue(first.waitForNonExistence(timeout: 5), "A swipe should turn the page")
+        capture("page-turned")
+        app.swipeRight()
+        XCTAssertTrue(first.waitForExistence(timeout: 5), "A swipe back should turn back, not leave the chapter")
+
+        app.buttons["Next Page"].tap()
+        XCTAssertTrue(first.waitForNonExistence(timeout: 5))
+        app.buttons["Previous Page"].tap()
+        XCTAssertTrue(first.waitForExistence(timeout: 5))
+
+        // Past the end of the chapter, and back again.
+        app.buttons["Go to Verse"].tap()
+        XCTAssertTrue(app.buttons["Verse 31"].waitForExistence(timeout: 5))
+        app.buttons["Verse 31"].tap()
+        XCTAssertTrue(app.buttons["verse-31"].waitForExistence(timeout: 5))
+        app.buttons["Clear Selection"].tap()
+        for _ in 0..<2 where !app.navigationBars["Genesis 2"].exists {
+            app.swipeLeft()
+            _ = app.navigationBars["Genesis 2"].waitForExistence(timeout: 3)
+        }
+        XCTAssertTrue(app.navigationBars["Genesis 2"].exists, "The next chapter should follow the last page")
+        XCTAssertTrue(first.exists)
+        capture("next-chapter")
+        app.swipeRight()
+        XCTAssertTrue(app.navigationBars["Genesis 1"].waitForExistence(timeout: 5))
     }
 
     @MainActor func testFollowingAPlan() {
@@ -142,6 +183,14 @@ final class BibleUITests: XCTestCase {
         let button = app.buttons[name].firstMatch
         XCTAssertTrue(button.waitForExistence(timeout: 20))
         (tab.exists ? tab : button).tap()
+    }
+
+    /// Turns pages until this verse is on display.
+    @MainActor private func show(_ verse: String, backward: Bool = false) {
+        for _ in 0..<4 where !app.buttons[verse].exists {
+            if backward { app.swipeRight() } else { app.swipeLeft() }
+            _ = app.buttons[verse].waitForExistence(timeout: 3)
+        }
     }
 
     @MainActor private func expectSelection(_ title: String) {
