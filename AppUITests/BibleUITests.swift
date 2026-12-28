@@ -54,6 +54,7 @@ final class BibleUITests: XCTestCase {
         expectSelection("Psalm 46:8, 10")
         app.buttons["Clear Selection"].tap()
         XCTAssertTrue(app.staticTexts["selected-verses"].waitForNonExistence(timeout: 5))
+        show("verse-10")
         XCTAssertFalse(app.buttons["verse-10"].isSelected)
     }
 
