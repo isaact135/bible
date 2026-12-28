@@ -118,6 +118,30 @@ final class BibleUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Genesis 1"].waitForExistence(timeout: 5))
     }
 
+    /// From Today the chapter has the whole width, so a wide display shows facing pages here.
+    @MainActor func testTurningToTheNextPsalm() {
+        app.launch()
+        let read = app.buttons["Read Psalm 46"]
+        XCTAssertTrue(read.waitForExistence(timeout: 20))
+        read.tap()
+        XCTAssertTrue(app.buttons["verse-10"].waitForExistence(timeout: 5))
+        let next = app.navigationBars["Psalm 47"]
+        for _ in 0..<3 where !next.exists {
+            app.swipeLeft()
+            _ = next.waitForExistence(timeout: 3)
+        }
+        XCTAssertTrue(next.exists, "Psalm 47 should follow Psalm 46")
+        capture("next-psalm")
+
+        app.swipeRight()
+        XCTAssertTrue(app.navigationBars["Psalm 46"].waitForExistence(timeout: 5), "A swipe back should turn back")
+        app.buttons["Next Page"].tap()
+        XCTAssertTrue(next.waitForExistence(timeout: 5))
+        app.buttons["Previous Page"].tap()
+        XCTAssertTrue(app.navigationBars["Psalm 46"].waitForExistence(timeout: 5))
+        capture("psalm-turned-back")
+    }
+
     @MainActor func testFollowingAPlan() {
         app.launch()
         openTab("Plans")
