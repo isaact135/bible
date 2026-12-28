@@ -2,7 +2,7 @@ import BibleKit
 import SwiftUI
 
 /// The Bible open at a chapter, read by turning pages. Turning past the last page goes on to the next chapter.
-/// On a wide display, such as an open iPhone Duo, two pages face each other.
+/// On a wide display in landscape, such as an open iPhone Duo, two pages face each other.
 struct ChapterView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dynamicTypeSize) private var typeSize

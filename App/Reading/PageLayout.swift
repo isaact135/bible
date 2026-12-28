@@ -16,8 +16,12 @@ struct PageLayout: Equatable {
     static let footerHeight: CGFloat = 58
     private static let topMargin: CGFloat = 8
 
-    /// Whether two pages face each other, as on an open iPhone Duo.
-    var isSpread: Bool { size.width >= 700 && size.height >= 500 }
+    /// Whether two pages face each other, as on an open iPhone Duo. Only a display wider than it is tall has them,
+    /// and only when a sidebar doesn't leave too little of the left page.
+    var isSpread: Bool {
+        size.width >= 700 && size.height >= 500 && size.width > size.height
+            && fullWidth / 2 - max(insets.leading, insets.trailing) >= 350
+    }
     var spacing: CGFloat { isSpread ? 6 : 10 }
 
     var fullWidth: CGFloat { size.width + insets.leading + insets.trailing }
