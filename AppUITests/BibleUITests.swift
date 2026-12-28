@@ -6,6 +6,8 @@ final class BibleUITests: XCTestCase {
 
     @MainActor override func setUp() async throws {
         continueAfterFailure = false
+        // The simulator stays sideways if a test fails while it is turned.
+        XCUIDevice.shared.orientation = .portrait
         app = XCUIApplication()
         app.launchArguments = ["-today", "2026-12-24", "-resetLibrary", "YES"]
     }
@@ -169,6 +171,28 @@ final class BibleUITests: XCTestCase {
         let count = app.staticTexts.containing(NSPredicate(format: "label ENDSWITH 'verses'")).firstMatch
         XCTAssertTrue(count.waitForExistence(timeout: 10))
         capture("search-results")
+    }
+
+    /// Wide, short pages are where pictures are most easily cut off.
+    @MainActor func testPicturesOnASidewaysPhone() {
+        XCUIDevice.shared.orientation = .landscapeLeft
+        app.launch()
+        openTab("Search")
+        XCTAssertTrue(app.searchFields["Search the Bible"].firstMatch.waitForExistence(timeout: 5))
+        capture("sideways-search")
+        // The topics start below the picture and aren't loaded until they are near the screen.
+        let topic = app.staticTexts["Refuge"].firstMatch
+        // Swiping the app itself starts from where its middle was upright, which is the title bar here.
+        for _ in 0..<3 where !topic.exists { app.scrollViews.firstMatch.swipeUp() }
+        XCTAssertTrue(topic.exists)
+        capture("sideways-topics")
+        openTab("Plans")
+        let plan = app.buttons.containing(NSPredicate(format: "label CONTAINS 'Psalms in 30 days'")).firstMatch
+        XCTAssertTrue(plan.waitForExistence(timeout: 5))
+        capture("sideways-plans")
+        plan.tap()
+        XCTAssertTrue(app.buttons["Start Plan"].waitForExistence(timeout: 5))
+        capture("sideways-plan")
     }
 
     @MainActor func testSearchingForAReference() {

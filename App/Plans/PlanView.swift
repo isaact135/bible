@@ -9,27 +9,29 @@ struct PlanView: View {
 
     var body: some View {
         let read = model.library.daysRead[plan.id]
-        ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
-                HeroArt(name: plan.art)
+        GeometryReader { proxy in
+            ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text(plan.name).font(.largeTitle.bold()).foregroundStyle(Palette.ink)
-                            .accessibilityAddTraits(.isHeader)
-                        Text(plan.pace).foregroundStyle(Palette.secondaryInk)
+                    HeroArt(name: plan.art, pageHeight: proxy.fullSize.height)
+                    VStack(alignment: .leading, spacing: 14) {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text(plan.name).font(.largeTitle.bold()).foregroundStyle(Palette.ink)
+                                .accessibilityAddTraits(.isHeader)
+                            Text(plan.pace).foregroundStyle(Palette.secondaryInk)
+                        }
+                        if let read {
+                            ProgressLine(read: read, total: plan.days.count)
+                            if read < plan.days.count { nextDay(read) }
+                        } else {
+                            actionButton("Start Plan") { model.change { $0.start(plan) } }
+                        }
+                        allDays(read: read ?? 0)
                     }
-                    if let read {
-                        ProgressLine(read: read, total: plan.days.count)
-                        if read < plan.days.count { nextDay(read) }
-                    } else {
-                        actionButton("Start Plan") { model.change { $0.start(plan) } }
-                    }
-                    allDays(read: read ?? 0)
+                    .frame(maxWidth: 620)
+                    .padding(.horizontal, 20)
+                    .padding(.bottom, 20)
+                    .frame(maxWidth: .infinity)
                 }
-                .frame(maxWidth: 620)
-                .padding(.horizontal, 20)
-                .padding(.bottom, 20)
-                .frame(maxWidth: .infinity)
             }
         }
         .ignoresSafeArea(edges: .top)

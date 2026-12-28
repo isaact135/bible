@@ -66,27 +66,56 @@ struct NumberGrid: View {
     }
 }
 
-/// A woodcut across the top of a page, ending in a wave.
+extension GeometryProxy {
+    /// The size with the safe area included, so the keyboard doesn't change it.
+    var fullSize: CGSize {
+        CGSize(
+            width: size.width + safeAreaInsets.leading + safeAreaInsets.trailing,
+            height: size.height + safeAreaInsets.top + safeAreaInsets.bottom
+        )
+    }
+}
+
+/// A whole woodcut across the top of a page, ending in a wave.
 struct HeroArt: View {
     let name: String
-    var height: CGFloat = 268
+    /// The height of the page it heads. On a wide, short page the picture is made smaller rather than cropped.
+    let pageHeight: CGFloat
+
+    /// Every woodcut is drawn in this shape.
+    private let aspectRatio: CGFloat = 4 / 3
+    /// The wave is cut from a reflection below the picture, so it doesn't cover any of it.
+    private let waveHeight: CGFloat = 44
 
     var body: some View {
-        GeometryReader { proxy in
-            // iPhone Duo keeps its controls at the side, so the picture and its wave run beneath them.
-            let insets = proxy.safeAreaInsets
-            Color.clear
-                .overlay { Image(name).resizable().scaledToFill() }
-                .clipped()
-                .backgroundExtensionEffect()
-                .overlay(alignment: .bottom) {
-                    Wave().fill(Palette.groupedPage).frame(height: 44)
+        Color.clear
+            .aspectRatio(aspectRatio, contentMode: .fit)
+            .frame(maxWidth: pageHeight * 0.55 * aspectRatio)
+            .frame(maxWidth: .infinity)
+            .padding(.bottom, waveHeight)
+            .overlay {
+                GeometryReader { proxy in
+                    let height = proxy.size.height - waveHeight
+                    let width = height * aspectRatio
+                    let insets = proxy.safeAreaInsets
+                    VStack(spacing: 0) {
+                        Image(name).resizable().frame(width: width, height: height)
+                        Image(name).resizable().frame(width: width, height: height)
+                            .scaleEffect(y: -1)
+                            .frame(height: waveHeight, alignment: .top)
+                            .clipped()
+                    }
+                    // Carries the picture on into any space beside it, and beneath iPhone Duo's controls at the side.
+                    .backgroundExtensionEffect()
+                    .safeAreaPadding(.horizontal, max(0, (proxy.size.width - width) / 2))
+                    .overlay(alignment: .bottomLeading) {
+                        Wave().fill(Palette.groupedPage)
+                            .frame(width: proxy.fullSize.width, height: waveHeight)
+                            .offset(x: -insets.leading)
+                    }
                 }
-                .frame(width: proxy.size.width + insets.leading + insets.trailing)
-                .offset(x: -insets.leading)
-        }
-        .frame(height: height)
-        .accessibilityHidden(true)
+            }
+            .accessibilityHidden(true)
     }
 }
 
