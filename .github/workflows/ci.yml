@@ -51,8 +51,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - device: iPad mini (A17 Pro)
-            slug: spread
+          - device: iPhone 17
+            slug: iphone
+          - device: iPhone Duo
+            slug: duo
     runs-on: xcode-27
     timeout-minutes: 40
     steps:
@@ -85,7 +87,7 @@ jobs:
       - name: Build the app
         run: >
           xcodebuild build-for-testing -project Bible.xcodeproj -scheme Bible
-          -destination "generic/platform=iOS Simulator" ARCHS=arm64 -derivedDataPath build TARGETED_DEVICE_FAMILY=1,2 CODE_SIGNING_ALLOWED=NO -quiet
+          -destination "generic/platform=iOS Simulator" ARCHS=arm64 -derivedDataPath build CODE_SIGNING_ALLOWED=NO -quiet
       - name: Walk the screens
         env:
           SLUG: ${{ matrix.slug }}

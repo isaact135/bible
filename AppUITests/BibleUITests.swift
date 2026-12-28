@@ -142,29 +142,6 @@ final class BibleUITests: XCTestCase {
         capture("psalm-turned-back")
     }
 
-    @MainActor func testTemporaryRotation() {
-        app.launch()
-        app.buttons["Read Psalm 46"].tap()
-        XCTAssertTrue(app.buttons["verse-10"].waitForExistence(timeout: 5))
-        capture("mini-portrait")
-        app.buttons["Next Page"].tap()
-        capture("mini-portrait-turned")
-        app.buttons["Previous Page"].tap()
-        XCUIDevice.shared.orientation = .landscapeLeft
-        capture("mini-landscape")
-        app.swipeLeft()
-        capture("mini-landscape-turned")
-        app.swipeRight()
-        XCUIDevice.shared.orientation = .portrait
-        capture("mini-portrait-again")
-        XCUIDevice.shared.orientation = .landscapeLeft
-        openTab("Bible")
-        app.staticTexts["Genesis"].tap()
-        app.buttons["Genesis 1"].tap()
-        capture("mini-landscape-sidebar")
-        XCUIDevice.shared.orientation = .portrait
-    }
-
     @MainActor func testFollowingAPlan() {
         app.launch()
         openTab("Plans")
